@@ -40,7 +40,9 @@
     if (!threw) throw new Error((label || 'expected') + ' to throw');
   }
 
-  var MIN_QUESTIONS_PER_RANGE = 10;
+  /* 二上起每個範圍至少 50 題；一下以前學過的字少，同音字組有限，門檻較低。 */
+  var MIN_QUESTIONS = { '一下': 20 };
+  var DEFAULT_MIN_QUESTIONS = 50;
   var RANGES = G.ranges(WC.LESSONS);
 
   /* ---------- 範圍 ---------- */
@@ -76,6 +78,14 @@
     ok(!s.has('衣'), '二上第七課的「衣」');
     ok(!s.has('妙'), '二上第十二課的「妙」');
     ok(!s.has('柿'), '認讀字「柿」');
+  });
+
+  test('charSets：錯字限範圍以前學過的字，對字可以是範圍內新學的字', function () {
+    var sets = G.charSets(WC.LESSONS, { book: '二上', from: 7, to: 12 });
+    ok(sets.wrong.has('意') && !sets.wrong.has('衣'), '錯字：二上第六課以前');
+    ok(sets.right.has('衣') && sets.right.has('妙') && sets.right.has('意'), '對字：到二上第十二課為止');
+    ok(!sets.right.has('裳'), '認讀字不能當對字');
+    ok(sets.known.has('裳'), '認讀字可以出現在句子裡');
   });
 
   test('knownThrough：含該課為止的生字與認讀字，以及數字', function () {
@@ -162,10 +172,12 @@
   /* ---------- 題庫檢核 ---------- */
 
   test('validateQuestion：能抓出不合規定的題目', function () {
-    var allowed = G.learnedBefore(WC.LESSONS, '二上', 7);
-    var known = G.knownThrough(WC.LESSONS, '二上', 12);
-    var check = function (m) { return G.validateQuestion(m, allowed, known, WC.HOMOPHONES); };
-    ok(check('國王的新{依|衣}裳。').length > 0, '對字「衣」在範圍以前還沒學');
+    var sets = G.charSets(WC.LESSONS, { book: '二上', from: 7, to: 12 });
+    var check = function (m) { return G.validateQuestion(m, sets, WC.HOMOPHONES); };
+    eq(check('國王的新衣{福|服}。'), [], '對字「服」是這個範圍新學的字，可以考');
+    ok(check('大象{服|福}氣好。').length > 0, '錯字「服」在範圍以前還沒學');
+    ok(check('這個故事很感{洞|動}。').length > 0, '錯字「洞」二下才學');
+    ok(check('小熊{再|在}{挖}洞。').length > 0, '格式錯誤');
     ok(check('國王{再|在}{加|家}{理|裡}{完|玩}。').length > 0, '超過三個錯字');
     ok(check('國王在家。').length > 0, '沒有錯字');
     ok(check('恐龍{再|在}家。').length > 0, '「恐龍」到這個範圍為止還沒學');
@@ -176,19 +188,18 @@
   test('題庫：每個範圍都有足夠的題目，而且沒有不存在的範圍', function () {
     var ids = RANGES.map(function (r) { return r.id; });
     var short = RANGES.filter(function (r) {
-      return !WC.QUESTIONS[r.id] || WC.QUESTIONS[r.id].length < MIN_QUESTIONS_PER_RANGE;
+      return !WC.QUESTIONS[r.id] || WC.QUESTIONS[r.id].length < (MIN_QUESTIONS[r.book] || DEFAULT_MIN_QUESTIONS);
     }).map(function (r) { return r.id + '（' + (WC.QUESTIONS[r.id] || []).length + ' 題）'; });
-    eq(short, [], '題數不足 ' + MIN_QUESTIONS_PER_RANGE + ' 題的範圍');
+    eq(short, [], '題數不足的範圍');
     eq(Object.keys(WC.QUESTIONS).filter(function (k) { return ids.indexOf(k) === -1; }), [], '多出來的範圍');
   });
 
-  test('題庫：每題 1–3 個錯字；錯字與對字都是該範圍以前學過的習寫字，而且同音', function () {
+  test('題庫：每題 1–3 個錯字；錯字是範圍以前學過的字，對字是到該範圍為止學過的字，而且同音', function () {
     var problems = [];
     RANGES.forEach(function (r) {
-      var allowed = G.learnedBefore(WC.LESSONS, r.book, r.from);
-      var known = G.knownThrough(WC.LESSONS, r.book, r.to);
+      var sets = G.charSets(WC.LESSONS, r);
       (WC.QUESTIONS[r.id] || []).forEach(function (markup, i) {
-        G.validateQuestion(markup, allowed, known, WC.HOMOPHONES).forEach(function (p) {
+        G.validateQuestion(markup, sets, WC.HOMOPHONES).forEach(function (p) {
           problems.push(r.id + ' 第 ' + (i + 1) + ' 題「' + markup + '」：' + p);
         });
       });

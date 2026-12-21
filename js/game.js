@@ -156,12 +156,25 @@
   }
 
   /*
+   * 一個範圍的三組字：
+   *   wrong  可以當錯字的字：這個範圍以前學過的習寫字
+   *   right  可以當對字的字：到這個範圍為止學過的習寫字（含這次新學的）
+   *   known  可以出現在句子裡的字：到這個範圍為止看過的字
+   */
+  function charSets(lessons, range) {
+    return {
+      wrong: learnedBefore(lessons, range.book, range.from),
+      right: collect(lessons, position(range.book, range.to), true, false),
+      known: knownThrough(lessons, range.book, range.to)
+    };
+  }
+
+  /*
    * 檢查一題是否符合出題規定，回傳問題清單（空陣列代表沒問題）。
-   *   allowed     這個範圍以前學過的習寫字：錯字和對字都要在裡面
-   *   known       到這個範圍為止看過的字：句子裡其他的字都要在裡面
+   *   sets        charSets() 的結果
    *   homophones  同音字表：錯字和對字要同音
    */
-  function validateQuestion(markup, allowed, known, homophones) {
+  function validateQuestion(markup, sets, homophones) {
     var q;
     try { q = parseQuestion(markup); } catch (e) { return [e.message]; }
     var problems = [];
@@ -169,12 +182,12 @@
     if (q.errorCount > 3) problems.push('錯字超過三個（' + q.errorCount + ' 個）');
     q.cells.forEach(function (c) {
       if (c.isError) {
-        if (!allowed.has(c.shown)) problems.push('錯字「' + c.shown + '」不是這個範圍以前學過的字');
-        if (!allowed.has(c.answer)) problems.push('對字「' + c.answer + '」不是這個範圍以前學過的字');
+        if (!sets.wrong.has(c.shown)) problems.push('錯字「' + c.shown + '」不是這個範圍以前學過的字');
+        if (!sets.right.has(c.answer)) problems.push('對字「' + c.answer + '」到這個範圍為止還沒學過');
         if (!areHomophones(c.shown, c.answer, homophones)) {
           problems.push('「' + c.shown + '」和「' + c.answer + '」不同音（不在同音字表的同一組）');
         }
-      } else if (!isPunctuation(c.answer) && !known.has(c.answer)) {
+      } else if (!isPunctuation(c.answer) && !sets.known.has(c.answer)) {
         problems.push('「' + c.answer + '」到這個範圍為止還沒學過');
       }
     });
@@ -193,6 +206,7 @@
     ranges: ranges,
     shuffle: shuffle,
     areHomophones: areHomophones,
+    charSets: charSets,
     validateQuestion: validateQuestion
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
