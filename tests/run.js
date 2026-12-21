@@ -227,7 +227,19 @@
     ok(problems.length === 0, problems.length + ' 個問題\n    ' + problems.join('\n    '));
   });
 
-  test('題庫：兩個以上錯字的題目至少占四成', function () {
+  test('題庫：只有一個錯字的題目，句子至少八個字', function () {
+    var short = [];
+    Object.keys(WC.QUESTIONS).forEach(function (id) {
+      WC.QUESTIONS[id].forEach(function (m) {
+        var q = G.parseQuestion(m);
+        var length = q.cells.filter(function (c) { return !G.isPunctuation(c.answer); }).length;
+        if (q.errorCount === 1 && length < 8) short.push(id + '「' + m + '」');
+      });
+    });
+    ok(short.length === 0, short.length + ' 題太短，例如 ' + short.slice(0, 3).join('、'));
+  });
+
+  test('題庫：兩個以上錯字的題目至少占六成五', function () {
     var total = 0, multi = 0;
     Object.keys(WC.QUESTIONS).forEach(function (id) {
       WC.QUESTIONS[id].forEach(function (m) {
@@ -235,7 +247,7 @@
         if (G.parseQuestion(m).errorCount >= 2) multi++;
       });
     });
-    ok(multi / total >= 0.4, '目前只有 ' + Math.round(multi * 100 / total) + '%');
+    ok(multi / total >= 0.65, '目前只有 ' + Math.round(multi * 100 / total) + '%');
   });
 
   test('題庫：沒有重複的題目', function () {
