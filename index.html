@@ -14,6 +14,11 @@
         <h1>改錯字練習</h1>
         <p class="lead">句子裡藏著同音的錯字，選一個考試範圍，把它們找出來！</p>
       </header>
+      <div class="mode-switch" role="group" aria-label="模式">
+        <button id="mode-play" class="mode-btn is-active" type="button" aria-pressed="true">線上練習</button>
+        <button id="mode-sheet" class="mode-btn" type="button" aria-pressed="false">下載考卷</button>
+      </div>
+      <p id="mode-hint" class="mode-hint">選一個範圍開始練習。</p>
       <ul id="range-list" class="range-list"></ul>
     </section>
 
@@ -29,6 +34,26 @@
         <div id="sentence" class="sentence"></div>
         <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
       </div>
+    </section>
+
+    <section id="screen-sheet" class="screen" hidden>
+      <header class="sheet-bar">
+        <button id="btn-sheet-home" class="btn-ghost" type="button">← 選範圍</button>
+        <p id="sheet-title" class="play-title"></p>
+        <label class="sheet-opt">題數
+          <select id="sheet-count">
+            <option value="0">全部</option>
+            <option value="20">20 題</option>
+            <option value="30">30 題</option>
+            <option value="50">50 題</option>
+          </select>
+        </label>
+        <label class="sheet-opt"><input id="sheet-shuffle" type="checkbox"> 打亂順序</label>
+        <label class="sheet-opt"><input id="sheet-answers" type="checkbox" checked> 附解答</label>
+        <button id="btn-print" class="btn-primary" type="button">下載 PDF／列印</button>
+      </header>
+      <p class="sheet-tip">按「下載 PDF／列印」後，在列印視窗把目的地選成「另存為 PDF」就能下載；紙張請選 A4 橫向。</p>
+      <div id="sheet-pages" class="sheet-pages"></div>
     </section>
 
     <section id="screen-end" class="screen" hidden>

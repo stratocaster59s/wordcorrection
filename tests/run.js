@@ -168,6 +168,30 @@
     eq(result, [3, 4, 2, 1, 5], '固定亂數下的順序');
   });
 
+  /* ---------- 考卷 ---------- */
+
+  test('sheetItem：考卷上印出含錯字的句子，每個錯字一個作答括號', function () {
+    var item = G.sheetItem('我{再|在}家{理|裡}。');
+    eq(item.text, '我再家理。');
+    eq(item.blanks, 2);
+    eq(item.answers, [{ wrong: '再', right: '在' }, { wrong: '理', right: '裡' }]);
+  });
+
+  test('answerLine：解答寫成「錯→對」，多個錯字用頓號隔開', function () {
+    eq(G.answerLine(G.sheetItem('我{再|在}家{理|裡}。')), '再→在、理→裡');
+    eq(G.answerLine(G.sheetItem('我{再|在}家。')), '再→在');
+  });
+
+  test('pickQuestions：題數不足時全部都出，否則取指定題數，可選擇是否打亂', function () {
+    var src = ['a', 'b', 'c', 'd'];
+    eq(G.pickQuestions(src, 0, false), ['a', 'b', 'c', 'd'], '0 代表全部');
+    eq(G.pickQuestions(src, 2, false), ['a', 'b']);
+    eq(G.pickQuestions(src, 9, false), ['a', 'b', 'c', 'd']);
+    var shuffled = G.pickQuestions(src, 3, true, function () { return 0; });
+    eq(shuffled.length, 3);
+    eq(src, ['a', 'b', 'c', 'd'], '不改動原陣列');
+  });
+
   /* ---------- 題庫檢核 ---------- */
 
   test('validateQuestion：能抓出不合規定的題目', function () {
