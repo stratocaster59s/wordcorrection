@@ -173,7 +173,6 @@
   /* ---------- 下載考卷 ---------- */
 
   var sheetRange = null;
-  var ANSWERS_PER_BLOCK = 10;
 
   function setMode(next) {
     mode = next;
@@ -236,13 +235,6 @@
     return node;
   }
 
-  function sheetAnswer(number, item) {
-    var node = el('span', 'sheet-answer');
-    node.appendChild(el('span', 'sheet-no tcy', String(number)));
-    node.appendChild(document.createTextNode(G.answerLine(item)));
-    return node;
-  }
-
   /*
    * 把區塊依序排進各頁的上半、下半；放不下就換到下一半或下一頁。
    * 以實際版面量測是否溢出，所以畫面必須已經顯示。
@@ -271,10 +263,6 @@
           nextHalf();
           half.appendChild(node);
         }
-      },
-      newPage: function () {
-        page = null;
-        half = null;
       }
     };
   }
@@ -290,18 +278,6 @@
     var flow = sheetFlow(box);
     flow.add(sheetHeader(sheetRange, items.length));
     items.forEach(function (item, i) { flow.add(sheetQuestion(i + 1, item)); });
-    if ($('sheet-answers').checked) {
-      flow.newPage();
-      flow.add(sheetBlock('sheet-h1', sheetRange.label + '　解答'));
-      /* 解答接續排成一段一段，每段數題，節省版面。 */
-      for (var start = 0; start < items.length; start += ANSWERS_PER_BLOCK) {
-        var block = el('div', 'sheet-answers');
-        items.slice(start, start + ANSWERS_PER_BLOCK).forEach(function (item, offset) {
-          block.appendChild(sheetAnswer(start + offset + 1, item));
-        });
-        flow.add(block);
-      }
-    }
     fitSheetPreview();
   }
 
@@ -343,7 +319,7 @@
   $('mode-sheet').addEventListener('click', function () { setMode('sheet'); });
   $('btn-sheet-home').addEventListener('click', goHome);
   $('btn-print').addEventListener('click', printSheet);
-  ['sheet-count', 'sheet-shuffle', 'sheet-answers'].forEach(function (id) {
+  ['sheet-count', 'sheet-shuffle'].forEach(function (id) {
     $(id).addEventListener('change', renderSheet);
   });
   window.addEventListener('resize', function () {
