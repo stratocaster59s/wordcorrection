@@ -109,8 +109,19 @@
     return round.cells.map(function (c, i) { return round.found[i] ? c.answer : c.shown; }).join('');
   }
 
-  /* 檢查一題是否符合出題規定，回傳問題清單（空陣列代表沒問題）。 */
-  function validateQuestion(markup, allowed, known) {
+  /* 兩個字是否在易混字表的同一組裡（同音或形近）。 */
+  function areConfusable(a, b, table) {
+    if (a === b) return false;
+    return table.sameSound.concat(table.lookAlike).some(function (group) {
+      return group.indexOf(a) !== -1 && group.indexOf(b) !== -1;
+    });
+  }
+
+  /*
+   * 檢查一題是否符合出題規定，回傳問題清單（空陣列代表沒問題）。
+   * 有傳易混字表 table 時，另外檢查錯字和對字是否同音或形近。
+   */
+  function validateQuestion(markup, allowed, known, table) {
     var q;
     try { q = parseQuestion(markup); } catch (e) { return [e.message]; }
     var problems = [];
@@ -120,6 +131,9 @@
       if (c.isError) {
         if (!allowed.has(c.shown)) problems.push('錯字「' + c.shown + '」不是第七課以前學過的字');
         if (!allowed.has(c.answer)) problems.push('對字「' + c.answer + '」不是第七課以前學過的字');
+        if (table && !areConfusable(c.shown, c.answer, table)) {
+          problems.push('「' + c.shown + '」和「' + c.answer + '」不同音也不形近（不在易混字表裡）');
+        }
       } else if (!isPunctuation(c.answer) && !known.has(c.answer)) {
         problems.push('「' + c.answer + '」到這一課為止還沒學過');
       }
@@ -136,6 +150,7 @@
     remaining: remaining,
     pick: pick,
     display: display,
+    areConfusable: areConfusable,
     validateQuestion: validateQuestion
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

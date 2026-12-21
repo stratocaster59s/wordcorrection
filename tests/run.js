@@ -4,7 +4,7 @@
  */
 (function () {
   var root = typeof globalThis !== 'undefined' ? globalThis : this;
-  var files = ['js/charset.js', 'js/game.js', 'js/questions.js'];
+  var files = ['js/charset.js', 'js/confusables.js', 'js/game.js', 'js/questions.js'];
   var isNode = typeof require === 'function' && typeof module !== 'undefined';
   var out = typeof console !== 'undefined' ? function (s) { console.log(s); } : print;
 
@@ -121,13 +121,13 @@
     });
   });
 
-  test('題庫：每題 1–3 個錯字，對字與錯字都是第七課以前學過的習寫字', function () {
+  test('題庫：每題 1–3 個錯字；對字與錯字都是第七課以前學過的習寫字，而且同音或形近', function () {
     var allowed = G.learnedBefore(WC.LESSONS, BOOK, 7);
     var problems = [];
     TARGET.forEach(function (n) {
       var known = G.knownThrough(WC.LESSONS, BOOK, n);
       WC.QUESTIONS[n].forEach(function (markup, i) {
-        G.validateQuestion(markup, allowed, known).forEach(function (p) {
+        G.validateQuestion(markup, allowed, known, WC.CONFUSABLE).forEach(function (p) {
           problems.push('第 ' + n + ' 課第 ' + (i + 1) + ' 題「' + markup + '」：' + p);
         });
       });
@@ -141,8 +141,29 @@
     ok(G.validateQuestion('國王的新{依|衣}裳。', allowed, known).length > 0, '對字「衣」是第七課的字');
     ok(G.validateQuestion('國王{再|在}{加|家}{理|裡}{完|玩}。', allowed, known).length > 0, '超過三個錯字');
     ok(G.validateQuestion('國王在家。', allowed, known).length > 0, '沒有錯字');
+    ok(G.validateQuestion('國王{都|多}。', allowed, known, WC.CONFUSABLE).length > 0, '「都」「多」不同音也不形近');
+    eq(G.validateQuestion('國王{再|在}家。', allowed, known, WC.CONFUSABLE), []);
     ok(G.validateQuestion('大象{再|在}家。', allowed, known).length > 0, '「象」第七課還沒學');
     eq(G.validateQuestion('國王{再|在}家。', allowed, known), []);
+  });
+
+  test('areConfusable：同音（含聲調）或形近才算，順序不拘', function () {
+    ok(G.areConfusable('在', '再', WC.CONFUSABLE), '在／再 同音');
+    ok(G.areConfusable('再', '在', WC.CONFUSABLE), '順序對調');
+    ok(G.areConfusable('大', '太', WC.CONFUSABLE), '大／太 形近');
+    ok(G.areConfusable('弟', '地', WC.CONFUSABLE), '同一組裡的任兩個字');
+    ok(!G.areConfusable('多', '都', WC.CONFUSABLE), '多／都 讀音不同');
+    ok(!G.areConfusable('船', '穿', WC.CONFUSABLE), '船／穿 聲調不同');
+    ok(!G.areConfusable('在', '在', WC.CONFUSABLE), '同一個字不算');
+  });
+
+  test('易混字表：只收第七課以前學過的習寫字', function () {
+    var allowed = G.learnedBefore(WC.LESSONS, BOOK, 7);
+    var strays = [];
+    WC.CONFUSABLE.sameSound.concat(WC.CONFUSABLE.lookAlike).forEach(function (group) {
+      Array.from(group).forEach(function (c) { if (!allowed.has(c)) strays.push(group + ' 的「' + c + '」'); });
+    });
+    eq(strays, []);
   });
 
   test('題庫：沒有重複的題目', function () {
