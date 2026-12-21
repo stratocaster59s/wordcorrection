@@ -5,7 +5,7 @@
 (function () {
   var root = typeof globalThis !== 'undefined' ? globalThis : this;
   var files = [
-    'js/charset.js', 'js/homophones.js', 'js/game.js',
+    'js/charset.js', 'js/homophones.js', 'js/exam-pairs.js', 'js/game.js',
     'js/questions/1b.js',
     'js/questions/2a.js', 'js/questions/2b.js',
     'js/questions/3a.js', 'js/questions/3b.js',
@@ -40,8 +40,8 @@
     if (!threw) throw new Error((label || 'expected') + ' to throw');
   }
 
-  /* 二上起每個範圍至少 50 題；一下以前學過的字少，同音字組有限，門檻較低。 */
-  var MIN_QUESTIONS = { '一下': 20 };
+  /* 每個範圍至少 50 題。 */
+  var MIN_QUESTIONS = { '一下': 50 };
   var DEFAULT_MIN_QUESTIONS = 50;
   var RANGES = G.ranges(WC.LESSONS);
 
@@ -80,9 +80,8 @@
     ok(!s.has('柿'), '認讀字「柿」');
   });
 
-  test('charSets：錯字限範圍以前學過的字，對字可以是範圍內新學的字', function () {
+  test('charSets：對字是到該範圍為止學過的習寫字，句子其他字不超出該範圍', function () {
     var sets = G.charSets(WC.LESSONS, { book: '二上', from: 7, to: 12 });
-    ok(sets.wrong.has('意') && !sets.wrong.has('衣'), '錯字：二上第六課以前');
     ok(sets.right.has('衣') && sets.right.has('妙') && sets.right.has('意'), '對字：到二上第十二課為止');
     ok(!sets.right.has('裳'), '認讀字不能當對字');
     ok(sets.known.has('裳'), '認讀字可以出現在句子裡');
@@ -173,15 +172,17 @@
 
   test('validateQuestion：能抓出不合規定的題目', function () {
     var sets = G.charSets(WC.LESSONS, { book: '二上', from: 7, to: 12 });
-    var check = function (m) { return G.validateQuestion(m, sets, WC.HOMOPHONES); };
+    var check = function (m) { return G.validateQuestion(m, sets, WC.HOMOPHONES, WC.EXAM_PAIRS); };
     eq(check('國王的新衣{福|服}。'), [], '對字「服」是這個範圍新學的字，可以考');
-    ok(check('大象{服|福}氣好。').length > 0, '錯字「服」在範圍以前還沒學');
-    ok(check('這個故事很感{洞|動}。').length > 0, '錯字「洞」二下才學');
+    eq(check('大家一起運{洞|動}。'), [], '錯字「洞」二下才學，但只要同音就可以當錯字');
+    ok(check('大象在山{動|洞}裡。').length > 0, '對字「洞」二下才學，不能考');
     ok(check('小熊{再|在}{挖}洞。').length > 0, '格式錯誤');
     ok(check('國王{再|在}{加|家}{理|裡}{完|玩}。').length > 0, '超過三個錯字');
     ok(check('國王在家。').length > 0, '沒有錯字');
     ok(check('恐龍{再|在}家。').length > 0, '「恐龍」到這個範圍為止還沒學');
-    ok(check('國王很{太|大}。').length > 0, '「太」「大」不同音');
+    ok(check('國王很{太|大}。').length > 0, '「太」「大」不同音，考卷也沒這樣考');
+    eq(check('黑皮{生|伸}出翅膀。'), [], '「生／伸」不同音，但考卷考過，列在考卷組合表');
+    ok(check('先{伸|生}走了。').length > 0, '考卷組合表有方向：考過「伸」寫成「生」，不代表「生」可以寫成「伸」');
     eq(check('國王{再|在}家。'), []);
   });
 
@@ -194,12 +195,12 @@
     eq(Object.keys(WC.QUESTIONS).filter(function (k) { return ids.indexOf(k) === -1; }), [], '多出來的範圍');
   });
 
-  test('題庫：每題 1–3 個錯字；錯字是範圍以前學過的字，對字是到該範圍為止學過的字，而且同音', function () {
+  test('題庫：每題 1–3 個錯字；對字是到該範圍為止學過的字，錯字和對字同音', function () {
     var problems = [];
     RANGES.forEach(function (r) {
       var sets = G.charSets(WC.LESSONS, r);
       (WC.QUESTIONS[r.id] || []).forEach(function (markup, i) {
-        G.validateQuestion(markup, sets, WC.HOMOPHONES).forEach(function (p) {
+        G.validateQuestion(markup, sets, WC.HOMOPHONES, WC.EXAM_PAIRS).forEach(function (p) {
           problems.push(r.id + ' 第 ' + (i + 1) + ' 題「' + markup + '」：' + p);
         });
       });
@@ -215,6 +216,14 @@
         seen[m] = true;
       });
     });
+  });
+
+  test('考卷組合表：每一筆是「對字＋錯字」兩個字，而且不和同音字表重複', function () {
+    var bad = WC.EXAM_PAIRS.filter(function (p) {
+      var c = Array.from(p);
+      return c.length !== 2 || c[0] === c[1] || G.areHomophones(c[0], c[1], WC.HOMOPHONES);
+    });
+    eq(bad, []);
   });
 
   test('同音字表：只收課本的生字', function () {

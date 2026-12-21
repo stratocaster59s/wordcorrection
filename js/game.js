@@ -156,14 +156,13 @@
   }
 
   /*
-   * 一個範圍的三組字：
-   *   wrong  可以當錯字的字：這個範圍以前學過的習寫字
+   * 一個範圍的兩組字：
    *   right  可以當對字的字：到這個範圍為止學過的習寫字（含這次新學的）
    *   known  可以出現在句子裡的字：到這個範圍為止看過的字
+   * 錯字比照學校段考，只要和對字同音即可，不必是學過的字。
    */
   function charSets(lessons, range) {
     return {
-      wrong: learnedBefore(lessons, range.book, range.from),
       right: collect(lessons, position(range.book, range.to), true, false),
       known: knownThrough(lessons, range.book, range.to)
     };
@@ -173,8 +172,9 @@
    * 檢查一題是否符合出題規定，回傳問題清單（空陣列代表沒問題）。
    *   sets        charSets() 的結果
    *   homophones  同音字表：錯字和對字要同音
+   *   examPairs   考卷組合表（可省略）：不同音但學校考卷考過的「對字＋錯字」
    */
-  function validateQuestion(markup, sets, homophones) {
+  function validateQuestion(markup, sets, homophones, examPairs) {
     var q;
     try { q = parseQuestion(markup); } catch (e) { return [e.message]; }
     var problems = [];
@@ -182,10 +182,10 @@
     if (q.errorCount > 3) problems.push('錯字超過三個（' + q.errorCount + ' 個）');
     q.cells.forEach(function (c) {
       if (c.isError) {
-        if (!sets.wrong.has(c.shown)) problems.push('錯字「' + c.shown + '」不是這個範圍以前學過的字');
         if (!sets.right.has(c.answer)) problems.push('對字「' + c.answer + '」到這個範圍為止還沒學過');
-        if (!areHomophones(c.shown, c.answer, homophones)) {
-          problems.push('「' + c.shown + '」和「' + c.answer + '」不同音（不在同音字表的同一組）');
+        var attested = (examPairs || []).indexOf(c.answer + c.shown) !== -1;
+        if (!attested && !areHomophones(c.shown, c.answer, homophones)) {
+          problems.push('「' + c.shown + '」和「' + c.answer + '」不同音，也不在考卷組合表裡');
         }
       } else if (!isPunctuation(c.answer) && !sets.known.has(c.answer)) {
         problems.push('「' + c.answer + '」到這個範圍為止還沒學過');
