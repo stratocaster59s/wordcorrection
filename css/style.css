@@ -342,9 +342,10 @@ h1 {
 .sheet-q { padding-top: 1.7em; text-indent: -1.7em; }
 
 /* 作答括號：排在句子左邊的那一行，由上到下。 */
-.sheet-blanks { padding-top: 1.7em; font-size: 1.2em; line-height: 1.5; }
+/* 三個括號要排得進半頁的高度，所以括號內只留一個大字的空間。 */
+.sheet-blanks { padding-top: 1.25em; font-size: 1.35em; line-height: 1.4; white-space: nowrap; }
 
-.sheet-blank { display: inline-block; margin-bottom: 0.5em; }
+.sheet-blank { display: inline-block; margin-bottom: 0.3em; }
 
 .sheet-no { display: inline-block; inline-size: 1.7em; text-indent: 0; text-align: center; font-family: var(--sans); font-size: 0.8em; }
 

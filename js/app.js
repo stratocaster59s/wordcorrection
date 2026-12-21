@@ -230,7 +230,7 @@
     sentence.appendChild(document.createTextNode(item.text));
     node.appendChild(sentence);
     var blanks = el('div', 'sheet-blanks');
-    for (var i = 0; i < item.blanks; i++) blanks.appendChild(el('span', 'sheet-blank', '（　　）'));
+    for (var i = 0; i < item.blanks; i++) blanks.appendChild(el('span', 'sheet-blank', '（　）'));
     node.appendChild(blanks);
     return node;
   }
