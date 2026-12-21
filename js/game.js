@@ -156,14 +156,13 @@
   }
 
   /*
-   * 一個範圍的三組字：
-   *   wrong  可以當錯字的字：這個範圍以前學過的習寫字
+   * 一個範圍的兩組字：
    *   right  可以當對字的字：到這個範圍為止學過的習寫字（含這次新學的）
    *   known  可以出現在句子裡的字：到這個範圍為止看過的字
+   * 錯字比照學校段考，只要和對字同音即可，不必是學過的字。
    */
   function charSets(lessons, range) {
     return {
-      wrong: learnedBefore(lessons, range.book, range.from),
       right: collect(lessons, position(range.book, range.to), true, false),
       known: knownThrough(lessons, range.book, range.to)
     };
@@ -182,7 +181,6 @@
     if (q.errorCount > 3) problems.push('錯字超過三個（' + q.errorCount + ' 個）');
     q.cells.forEach(function (c) {
       if (c.isError) {
-        if (!sets.wrong.has(c.shown)) problems.push('錯字「' + c.shown + '」不是這個範圍以前學過的字');
         if (!sets.right.has(c.answer)) problems.push('對字「' + c.answer + '」到這個範圍為止還沒學過');
         if (!areHomophones(c.shown, c.answer, homophones)) {
           problems.push('「' + c.shown + '」和「' + c.answer + '」不同音（不在同音字表的同一組）');

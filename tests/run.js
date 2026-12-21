@@ -40,8 +40,8 @@
     if (!threw) throw new Error((label || 'expected') + ' to throw');
   }
 
-  /* 二上起每個範圍至少 50 題；一下以前學過的字少，同音字組有限，門檻較低。 */
-  var MIN_QUESTIONS = { '一下': 20 };
+  /* 每個範圍至少 50 題。 */
+  var MIN_QUESTIONS = { '一下': 50 };
   var DEFAULT_MIN_QUESTIONS = 50;
   var RANGES = G.ranges(WC.LESSONS);
 
@@ -80,9 +80,8 @@
     ok(!s.has('柿'), '認讀字「柿」');
   });
 
-  test('charSets：錯字限範圍以前學過的字，對字可以是範圍內新學的字', function () {
+  test('charSets：對字是到該範圍為止學過的習寫字，句子其他字不超出該範圍', function () {
     var sets = G.charSets(WC.LESSONS, { book: '二上', from: 7, to: 12 });
-    ok(sets.wrong.has('意') && !sets.wrong.has('衣'), '錯字：二上第六課以前');
     ok(sets.right.has('衣') && sets.right.has('妙') && sets.right.has('意'), '對字：到二上第十二課為止');
     ok(!sets.right.has('裳'), '認讀字不能當對字');
     ok(sets.known.has('裳'), '認讀字可以出現在句子裡');
@@ -175,8 +174,8 @@
     var sets = G.charSets(WC.LESSONS, { book: '二上', from: 7, to: 12 });
     var check = function (m) { return G.validateQuestion(m, sets, WC.HOMOPHONES); };
     eq(check('國王的新衣{福|服}。'), [], '對字「服」是這個範圍新學的字，可以考');
-    ok(check('大象{服|福}氣好。').length > 0, '錯字「服」在範圍以前還沒學');
-    ok(check('這個故事很感{洞|動}。').length > 0, '錯字「洞」二下才學');
+    eq(check('大家一起運{洞|動}。'), [], '錯字「洞」二下才學，但只要同音就可以當錯字');
+    ok(check('大象在山{動|洞}裡。').length > 0, '對字「洞」二下才學，不能考');
     ok(check('小熊{再|在}{挖}洞。').length > 0, '格式錯誤');
     ok(check('國王{再|在}{加|家}{理|裡}{完|玩}。').length > 0, '超過三個錯字');
     ok(check('國王在家。').length > 0, '沒有錯字');
@@ -194,7 +193,7 @@
     eq(Object.keys(WC.QUESTIONS).filter(function (k) { return ids.indexOf(k) === -1; }), [], '多出來的範圍');
   });
 
-  test('題庫：每題 1–3 個錯字；錯字是範圍以前學過的字，對字是到該範圍為止學過的字，而且同音', function () {
+  test('題庫：每題 1–3 個錯字；對字是到該範圍為止學過的字，錯字和對字同音', function () {
     var problems = [];
     RANGES.forEach(function (r) {
       var sets = G.charSets(WC.LESSONS, r);
