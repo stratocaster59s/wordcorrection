@@ -4,7 +4,15 @@
  */
 (function () {
   var root = typeof globalThis !== 'undefined' ? globalThis : this;
-  var files = ['js/charset.js', 'js/confusables.js', 'js/game.js', 'js/questions.js'];
+  var files = [
+    'js/charset.js', 'js/homophones.js', 'js/game.js',
+    'js/questions/1b.js',
+    'js/questions/2a.js', 'js/questions/2b.js',
+    'js/questions/3a.js', 'js/questions/3b.js',
+    'js/questions/4a.js', 'js/questions/4b.js',
+    'js/questions/5a.js', 'js/questions/5b.js',
+    'js/questions/6a.js', 'js/questions/6b.js'
+  ];
   var isNode = typeof require === 'function' && typeof module !== 'undefined';
   var out = typeof console !== 'undefined' ? function (s) { console.log(s); } : print;
 
@@ -32,31 +40,60 @@
     if (!threw) throw new Error((label || 'expected') + ' to throw');
   }
 
-  var TARGET = [7, 8, 9, 10, 11, 12];
-  var BOOK = '二上';
+  var MIN_QUESTIONS_PER_RANGE = 10;
+  var RANGES = G.ranges(WC.LESSONS);
+
+  /* ---------- 範圍 ---------- */
+
+  test('ranges：一下到六下，每學期分成期中、期末兩個範圍', function () {
+    eq(RANGES.length, 22);
+    eq(RANGES[0].id, '一下-期中');
+    eq(RANGES[RANGES.length - 1].id, '六下-期末');
+    ok(!RANGES.some(function (r) { return r.book === '一上'; }), '一上不出題');
+  });
+
+  test('ranges：依課數對半分；課數是單數時期中多一課', function () {
+    var byId = {};
+    RANGES.forEach(function (r) { byId[r.id] = r; });
+    eq([byId['二上-期中'].from, byId['二上-期中'].to], [1, 6]);
+    eq([byId['二上-期末'].from, byId['二上-期末'].to], [7, 12]);
+    eq([byId['六下-期中'].from, byId['六下-期中'].to], [1, 5]);
+    eq([byId['六下-期末'].from, byId['六下-期末'].to], [6, 9]);
+    eq(byId['二上-期末'].label, '二上 期末考');
+  });
 
   /* ---------- 學過的字 ---------- */
 
-  test('learnedBefore：第七課以前的習寫字包含一年級與二上 1–6 課', function () {
-    var s = G.learnedBefore(WC.LESSONS, BOOK, 7);
+  test('learnedBefore：二上第七課以前的習寫字包含一年級與二上 1–6 課', function () {
+    var s = G.learnedBefore(WC.LESSONS, '二上', 7);
     ok(s.has('拍'), '一上第一課的「拍」');
     ok(s.has('慢'), '一下第十二課的「慢」');
     ok(s.has('意'), '二上第六課的「意」');
-    ok(s.has('聲'), '二上第四課的「聲」');
   });
 
-  test('learnedBefore：不含第七課以後的字，也不含只列為認讀字的字', function () {
-    var s = G.learnedBefore(WC.LESSONS, BOOK, 7);
-    ok(!s.has('衣'), '第七課的「衣」');
-    ok(!s.has('妙'), '第十二課的「妙」');
-    ok(!s.has('矮'), '認讀字「矮」');
+  test('learnedBefore：不含該課以後的字，也不含只列為認讀字的字', function () {
+    var s = G.learnedBefore(WC.LESSONS, '二上', 7);
+    ok(!s.has('衣'), '二上第七課的「衣」');
+    ok(!s.has('妙'), '二上第十二課的「妙」');
     ok(!s.has('柿'), '認讀字「柿」');
   });
 
-  test('knownThrough：含該課為止的生字與認讀字', function () {
-    var s = G.knownThrough(WC.LESSONS, BOOK, 8);
-    ok(s.has('裳') && s.has('熊') && s.has('渴') && s.has('拍'));
-    ok(!s.has('象'), '第九課的「象」');
+  test('knownThrough：含該課為止的生字與認讀字，以及數字', function () {
+    var s = G.knownThrough(WC.LESSONS, '二上', 8);
+    ok(s.has('裳') && s.has('熊') && s.has('渴') && s.has('拍') && s.has('三'));
+    ok(!s.has('象'), '二上第九課的「象」');
+  });
+
+  /* ---------- 同音字 ---------- */
+
+  test('areHomophones：注音與聲調都相同才算，順序不拘', function () {
+    ok(G.areHomophones('在', '再', WC.HOMOPHONES), '在／再');
+    ok(G.areHomophones('再', '在', WC.HOMOPHONES), '順序對調');
+    ok(G.areHomophones('的', '得', WC.HOMOPHONES), '助詞 的／得');
+    ok(!G.areHomophones('多', '都', WC.HOMOPHONES), '多／都 讀音不同');
+    ok(!G.areHomophones('船', '穿', WC.HOMOPHONES), '船／穿 聲調不同');
+    ok(!G.areHomophones('大', '太', WC.HOMOPHONES), '大／太 只是形近');
+    ok(!G.areHomophones('在', '在', WC.HOMOPHONES), '同一個字不算');
   });
 
   /* ---------- 題目解析 ---------- */
@@ -112,68 +149,71 @@
     eq(G.pick(r, 0), 'ignored', '完成後不再接受點選');
   });
 
-  /* ---------- 題庫檢核 ---------- */
-
-  test('題庫：第 7–12 課每課至少 8 題', function () {
-    TARGET.forEach(function (n) {
-      var list = WC.QUESTIONS[n];
-      ok(list && list.length >= 8, '第 ' + n + ' 課題數不足');
-    });
+  test('shuffle：不改動原陣列，內容相同、順序由亂數決定', function () {
+    var src = [1, 2, 3, 4, 5];
+    var seq = [0.9, 0.1, 0.5, 0.3];
+    var i = 0;
+    var result = G.shuffle(src, function () { return seq[i++ % seq.length]; });
+    eq(src, [1, 2, 3, 4, 5], '原陣列');
+    eq(result.slice().sort(), [1, 2, 3, 4, 5], '內容');
+    eq(result, [3, 4, 2, 1, 5], '固定亂數下的順序');
   });
 
-  test('題庫：每題 1–3 個錯字；對字與錯字都是第七課以前學過的習寫字，而且同音或形近', function () {
-    var allowed = G.learnedBefore(WC.LESSONS, BOOK, 7);
+  /* ---------- 題庫檢核 ---------- */
+
+  test('validateQuestion：能抓出不合規定的題目', function () {
+    var allowed = G.learnedBefore(WC.LESSONS, '二上', 7);
+    var known = G.knownThrough(WC.LESSONS, '二上', 12);
+    var check = function (m) { return G.validateQuestion(m, allowed, known, WC.HOMOPHONES); };
+    ok(check('國王的新{依|衣}裳。').length > 0, '對字「衣」在範圍以前還沒學');
+    ok(check('國王{再|在}{加|家}{理|裡}{完|玩}。').length > 0, '超過三個錯字');
+    ok(check('國王在家。').length > 0, '沒有錯字');
+    ok(check('恐龍{再|在}家。').length > 0, '「恐龍」到這個範圍為止還沒學');
+    ok(check('國王很{太|大}。').length > 0, '「太」「大」不同音');
+    eq(check('國王{再|在}家。'), []);
+  });
+
+  test('題庫：每個範圍都有足夠的題目，而且沒有不存在的範圍', function () {
+    var ids = RANGES.map(function (r) { return r.id; });
+    var short = RANGES.filter(function (r) {
+      return !WC.QUESTIONS[r.id] || WC.QUESTIONS[r.id].length < MIN_QUESTIONS_PER_RANGE;
+    }).map(function (r) { return r.id + '（' + (WC.QUESTIONS[r.id] || []).length + ' 題）'; });
+    eq(short, [], '題數不足 ' + MIN_QUESTIONS_PER_RANGE + ' 題的範圍');
+    eq(Object.keys(WC.QUESTIONS).filter(function (k) { return ids.indexOf(k) === -1; }), [], '多出來的範圍');
+  });
+
+  test('題庫：每題 1–3 個錯字；錯字與對字都是該範圍以前學過的習寫字，而且同音', function () {
     var problems = [];
-    TARGET.forEach(function (n) {
-      var known = G.knownThrough(WC.LESSONS, BOOK, n);
-      WC.QUESTIONS[n].forEach(function (markup, i) {
-        G.validateQuestion(markup, allowed, known, WC.CONFUSABLE).forEach(function (p) {
-          problems.push('第 ' + n + ' 課第 ' + (i + 1) + ' 題「' + markup + '」：' + p);
+    RANGES.forEach(function (r) {
+      var allowed = G.learnedBefore(WC.LESSONS, r.book, r.from);
+      var known = G.knownThrough(WC.LESSONS, r.book, r.to);
+      (WC.QUESTIONS[r.id] || []).forEach(function (markup, i) {
+        G.validateQuestion(markup, allowed, known, WC.HOMOPHONES).forEach(function (p) {
+          problems.push(r.id + ' 第 ' + (i + 1) + ' 題「' + markup + '」：' + p);
         });
       });
     });
-    ok(problems.length === 0, '\n    ' + problems.join('\n    '));
-  });
-
-  test('validateQuestion：能抓出不合規定的題目', function () {
-    var allowed = G.learnedBefore(WC.LESSONS, BOOK, 7);
-    var known = G.knownThrough(WC.LESSONS, BOOK, 7);
-    ok(G.validateQuestion('國王的新{依|衣}裳。', allowed, known).length > 0, '對字「衣」是第七課的字');
-    ok(G.validateQuestion('國王{再|在}{加|家}{理|裡}{完|玩}。', allowed, known).length > 0, '超過三個錯字');
-    ok(G.validateQuestion('國王在家。', allowed, known).length > 0, '沒有錯字');
-    ok(G.validateQuestion('國王{都|多}。', allowed, known, WC.CONFUSABLE).length > 0, '「都」「多」不同音也不形近');
-    eq(G.validateQuestion('國王{再|在}家。', allowed, known, WC.CONFUSABLE), []);
-    ok(G.validateQuestion('大象{再|在}家。', allowed, known).length > 0, '「象」第七課還沒學');
-    eq(G.validateQuestion('國王{再|在}家。', allowed, known), []);
-  });
-
-  test('areConfusable：同音（含聲調）或形近才算，順序不拘', function () {
-    ok(G.areConfusable('在', '再', WC.CONFUSABLE), '在／再 同音');
-    ok(G.areConfusable('再', '在', WC.CONFUSABLE), '順序對調');
-    ok(G.areConfusable('大', '太', WC.CONFUSABLE), '大／太 形近');
-    ok(G.areConfusable('弟', '地', WC.CONFUSABLE), '同一組裡的任兩個字');
-    ok(!G.areConfusable('多', '都', WC.CONFUSABLE), '多／都 讀音不同');
-    ok(!G.areConfusable('船', '穿', WC.CONFUSABLE), '船／穿 聲調不同');
-    ok(!G.areConfusable('在', '在', WC.CONFUSABLE), '同一個字不算');
-  });
-
-  test('易混字表：只收第七課以前學過的習寫字', function () {
-    var allowed = G.learnedBefore(WC.LESSONS, BOOK, 7);
-    var strays = [];
-    WC.CONFUSABLE.sameSound.concat(WC.CONFUSABLE.lookAlike).forEach(function (group) {
-      Array.from(group).forEach(function (c) { if (!allowed.has(c)) strays.push(group + ' 的「' + c + '」'); });
-    });
-    eq(strays, []);
+    ok(problems.length === 0, problems.length + ' 個問題\n    ' + problems.join('\n    '));
   });
 
   test('題庫：沒有重複的題目', function () {
     var seen = {};
-    TARGET.forEach(function (n) {
-      WC.QUESTIONS[n].forEach(function (m) {
+    Object.keys(WC.QUESTIONS).forEach(function (id) {
+      WC.QUESTIONS[id].forEach(function (m) {
         ok(!seen[m], '重複：' + m);
         seen[m] = true;
       });
     });
+  });
+
+  test('同音字表：只收課本的生字', function () {
+    var all = new Set();
+    WC.LESSONS.forEach(function (l) { Array.from(l.chars).forEach(function (c) { all.add(c); }); });
+    var strays = [];
+    Object.keys(WC.HOMOPHONES).forEach(function (k) {
+      Array.from(WC.HOMOPHONES[k]).forEach(function (c) { if (!all.has(c)) strays.push(k + c); });
+    });
+    eq(strays, []);
   });
 
   out('Tests: ' + passed + ' passed, ' + failures.length + ' failed');

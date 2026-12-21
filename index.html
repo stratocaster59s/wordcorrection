@@ -3,23 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>改錯字練習｜康軒國語二上</title>
+  <title>改錯字練習｜康軒國語</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <main id="app">
     <section id="screen-home" class="screen">
       <header class="home-head">
-        <p class="eyebrow">康軒國語 二上</p>
+        <p class="eyebrow">康軒國語 一下～六下</p>
         <h1>改錯字練習</h1>
-        <p class="lead">句子裡藏著錯字，把它們找出來！</p>
+        <p class="lead">句子裡藏著同音的錯字，選一個考試範圍，把它們找出來！</p>
       </header>
-      <ul id="lesson-list" class="lesson-list"></ul>
+      <ul id="range-list" class="range-list"></ul>
     </section>
 
     <section id="screen-play" class="screen" hidden>
       <header class="play-head">
-        <button id="btn-home" class="btn-ghost" type="button">← 選課</button>
+        <button id="btn-home" class="btn-ghost" type="button">← 選範圍</button>
         <p id="play-title" class="play-title"></p>
         <p id="play-progress" class="play-progress"></p>
       </header>
@@ -38,16 +38,26 @@
         <p id="end-summary" class="end-summary"></p>
         <div class="end-actions">
           <button id="btn-again" class="btn-primary" type="button">再練一次</button>
-          <button id="btn-other" class="btn-secondary" type="button">選其他課</button>
+          <button id="btn-other" class="btn-secondary" type="button">選其他範圍</button>
         </div>
       </div>
     </section>
   </main>
 
   <script src="js/charset.js"></script>
-  <script src="js/confusables.js"></script>
+  <script src="js/homophones.js"></script>
   <script src="js/game.js"></script>
-  <script src="js/questions.js"></script>
+  <script src="js/questions/1b.js"></script>
+  <script src="js/questions/2a.js"></script>
+  <script src="js/questions/2b.js"></script>
+  <script src="js/questions/3a.js"></script>
+  <script src="js/questions/3b.js"></script>
+  <script src="js/questions/4a.js"></script>
+  <script src="js/questions/4b.js"></script>
+  <script src="js/questions/5a.js"></script>
+  <script src="js/questions/5b.js"></script>
+  <script src="js/questions/6a.js"></script>
+  <script src="js/questions/6b.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
