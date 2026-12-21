@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>改錯字練習｜康軒國語二上</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+    <section id="screen-home" class="screen">
+      <header class="home-head">
+        <p class="eyebrow">康軒國語 二上</p>
+        <h1>改錯字練習</h1>
+        <p class="lead">句子裡藏著錯字，把它們找出來！</p>
+      </header>
+      <ul id="lesson-list" class="lesson-list"></ul>
+    </section>
+
+    <section id="screen-play" class="screen" hidden>
+      <header class="play-head">
+        <button id="btn-home" class="btn-ghost" type="button">← 選課</button>
+        <p id="play-title" class="play-title"></p>
+        <p id="play-progress" class="play-progress"></p>
+      </header>
+
+      <div class="card">
+        <p id="hint" class="hint"></p>
+        <div id="sentence" class="sentence"></div>
+        <p id="feedback" class="feedback" role="status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <section id="screen-end" class="screen" hidden>
+      <div class="card end-card">
+        <p class="end-mark" aria-hidden="true">★</p>
+        <h2>全部完成！</h2>
+        <p id="end-summary" class="end-summary"></p>
+        <div class="end-actions">
+          <button id="btn-again" class="btn-primary" type="button">再練一次</button>
+          <button id="btn-other" class="btn-secondary" type="button">選其他課</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/charset.js"></script>
+  <script src="js/confusables.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
