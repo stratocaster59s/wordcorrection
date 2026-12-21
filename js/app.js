@@ -11,7 +11,10 @@
   var OPENING_PUNCTUATION = '「『（';
 
   var $ = function (id) { return document.getElementById(id); };
-  var screens = { home: $('screen-home'), play: $('screen-play'), end: $('screen-end') };
+  var screens = { home: $('screen-home'), play: $('screen-play'), end: $('screen-end'), sheet: $('screen-sheet') };
+
+  /* 首頁的模式：'play' 線上練習，'sheet' 下載考卷。 */
+  var mode = 'play';
 
   /* 目前這一輪練習的狀態。 */
   var session = null;
@@ -48,7 +51,10 @@
       btn.type = 'button';
       btn.setAttribute('aria-label', range.label);
       btn.appendChild(el('span', 'range-lessons', '第 ' + range.from + '–' + range.to + ' 課'));
-      btn.addEventListener('click', function () { startRange(range); });
+      btn.addEventListener('click', function () {
+        if (mode === 'sheet') openSheet(range);
+        else startRange(range);
+      });
       row.appendChild(btn);
     });
   }
@@ -164,9 +170,190 @@
     show('home');
   }
 
+  /* ---------- 下載考卷 ---------- */
+
+  var sheetRange = null;
+  var ANSWERS_PER_BLOCK = 10;
+
+  function setMode(next) {
+    mode = next;
+    [['play', $('mode-play')], ['sheet', $('mode-sheet')]].forEach(function (pair) {
+      pair[1].classList.toggle('is-active', pair[0] === mode);
+      pair[1].setAttribute('aria-pressed', String(pair[0] === mode));
+    });
+    $('mode-hint').textContent = mode === 'sheet'
+      ? '選一個範圍，產生可以列印或存成 PDF 的考卷。'
+      : '選一個範圍開始練習。';
+  }
+
+  /* 直排時把連續的數字併成一格橫排（縱中橫），其餘文字照原樣。 */
+  function appendVertical(parent, text) {
+    String(text).split(/(\d+)/).forEach(function (part) {
+      if (!part) return;
+      if (/^\d+$/.test(part)) parent.appendChild(el('span', 'tcy', part));
+      else parent.appendChild(document.createTextNode(part));
+    });
+  }
+
+  function sheetBlock(className, text) {
+    var node = el('div', className);
+    if (text != null) appendVertical(node, text);
+    return node;
+  }
+
+  function nameField(label, size) {
+    var wrap = el('span', 'sheet-field', label + '：');
+    var line = el('span', 'sheet-fill');
+    line.style.inlineSize = size + 'em';
+    wrap.appendChild(line);
+    return wrap;
+  }
+
+  function sheetHeader(range, count) {
+    var head = el('div', 'sheet-head');
+    head.appendChild(sheetBlock('sheet-h1', '康軒國語　' + range.label));
+    head.appendChild(sheetBlock('sheet-h1', '改錯字練習'));
+    head.appendChild(sheetBlock('sheet-sub', '範圍：第' + range.from + '至' + range.to + '課　共' + count + '題'));
+    var names = el('div', 'sheet-names');
+    names.appendChild(nameField('班級', 4));
+    names.appendChild(nameField('座號', 3));
+    names.appendChild(nameField('姓名', 6));
+    head.appendChild(names);
+    head.appendChild(sheetBlock('sheet-note', '每個句子裡有一到三個同音的錯字。請把錯字圈起來，再把正確的字由上到下寫在句子左邊的（　）裡。'));
+    return head;
+  }
+
+  function sheetQuestion(number, item) {
+    /* 句子在右，作答括號另起一行排在句子左邊，由上到下一個錯字一個括號。 */
+    var node = el('div', 'sheet-item');
+    var sentence = el('div', 'sheet-q');
+    sentence.appendChild(el('span', 'sheet-no tcy', String(number)));
+    sentence.appendChild(document.createTextNode(item.text));
+    node.appendChild(sentence);
+    var blanks = el('div', 'sheet-blanks');
+    for (var i = 0; i < item.blanks; i++) blanks.appendChild(el('span', 'sheet-blank', '（　　）'));
+    node.appendChild(blanks);
+    return node;
+  }
+
+  function sheetAnswer(number, item) {
+    var node = el('span', 'sheet-answer');
+    node.appendChild(el('span', 'sheet-no tcy', String(number)));
+    node.appendChild(document.createTextNode(G.answerLine(item)));
+    return node;
+  }
+
+  /*
+   * 把區塊依序排進各頁的上半、下半；放不下就換到下一半或下一頁。
+   * 以實際版面量測是否溢出，所以畫面必須已經顯示。
+   */
+  function sheetFlow(box) {
+    var page = null;
+    var half = null;
+    function nextHalf() {
+      if (page && half === page.upper) {
+        half = page.lower;
+        return;
+      }
+      var node = el('div', 'sheet-page');
+      page = { upper: el('div', 'sheet-half'), lower: el('div', 'sheet-half') };
+      node.appendChild(page.upper);
+      node.appendChild(page.lower);
+      box.appendChild(node);
+      half = page.upper;
+    }
+    return {
+      add: function (node) {
+        if (!half) nextHalf();
+        half.appendChild(node);
+        if (half.scrollWidth > half.clientWidth + 1 && half.childNodes.length > 1) {
+          half.removeChild(node);
+          nextHalf();
+          half.appendChild(node);
+        }
+      },
+      newPage: function () {
+        page = null;
+        half = null;
+      }
+    };
+  }
+
+  function renderSheet() {
+    var box = $('sheet-pages');
+    box.textContent = '';
+    box.style.zoom = '1';
+    var count = Number($('sheet-count').value);
+    var questions = G.pickQuestions(WC.QUESTIONS[sheetRange.id], count, $('sheet-shuffle').checked);
+    var items = questions.map(G.sheetItem);
+
+    var flow = sheetFlow(box);
+    flow.add(sheetHeader(sheetRange, items.length));
+    items.forEach(function (item, i) { flow.add(sheetQuestion(i + 1, item)); });
+    if ($('sheet-answers').checked) {
+      flow.newPage();
+      flow.add(sheetBlock('sheet-h1', sheetRange.label + '　解答'));
+      /* 解答接續排成一段一段，每段數題，節省版面。 */
+      for (var start = 0; start < items.length; start += ANSWERS_PER_BLOCK) {
+        var block = el('div', 'sheet-answers');
+        items.slice(start, start + ANSWERS_PER_BLOCK).forEach(function (item, offset) {
+          block.appendChild(sheetAnswer(start + offset + 1, item));
+        });
+        flow.add(block);
+      }
+    }
+    fitSheetPreview();
+  }
+
+  /* 螢幕預覽時把整頁縮到畫面寬度；列印時由樣式表還原成實際大小。 */
+  function fitSheetPreview() {
+    var box = $('sheet-pages');
+    var page = box.firstChild;
+    if (!page) return;
+    box.style.zoom = '1';
+    var available = box.parentNode.clientWidth;
+    box.style.zoom = String(Math.min(1, available / page.offsetWidth));
+  }
+
+  function openSheet(range) {
+    sheetRange = range;
+    $('sheet-title').textContent = range.label + '　改錯字考卷';
+    show('sheet');
+    renderSheet();
+  }
+
+  function printSheet() {
+    var original = document.title;
+    document.title = '康軒國語 ' + sheetRange.label + ' 改錯字練習';
+    window.print();
+    document.title = original;
+  }
+
+  /* 網址加上 #sheet=二上-期末 可以直接打開該範圍的考卷。 */
+  function openFromHash() {
+    var match = /^#sheet=(.+)$/.exec(decodeURIComponent(location.hash));
+    if (!match) return;
+    var range = G.ranges(WC.LESSONS).filter(function (r) { return r.id === match[1]; })[0];
+    if (!range || !WC.QUESTIONS[range.id]) return;
+    setMode('sheet');
+    openSheet(range);
+  }
+
+  $('mode-play').addEventListener('click', function () { setMode('play'); });
+  $('mode-sheet').addEventListener('click', function () { setMode('sheet'); });
+  $('btn-sheet-home').addEventListener('click', goHome);
+  $('btn-print').addEventListener('click', printSheet);
+  ['sheet-count', 'sheet-shuffle', 'sheet-answers'].forEach(function (id) {
+    $(id).addEventListener('change', renderSheet);
+  });
+  window.addEventListener('resize', function () {
+    if (!screens.sheet.hidden) fitSheetPreview();
+  });
+
   $('btn-home').addEventListener('click', goHome);
   $('btn-other').addEventListener('click', goHome);
   $('btn-again').addEventListener('click', function () { startRange(session.range); });
 
   renderHome();
+  openFromHash();
 })();

@@ -194,6 +194,30 @@
     return problems;
   }
 
+  /* ---------- 考卷（下載模式） ---------- */
+
+  /* 一題印在考卷上的資料：含錯字的句子、作答括號數、解答。 */
+  function sheetItem(markup) {
+    var q = parseQuestion(markup);
+    var errors = q.cells.filter(function (c) { return c.isError; });
+    return {
+      text: q.cells.map(function (c) { return c.shown; }).join(''),
+      blanks: errors.length,
+      answers: errors.map(function (c) { return { wrong: c.shown, right: c.answer }; })
+    };
+  }
+
+  /* 解答的寫法：錯→對，多個錯字用頓號隔開。 */
+  function answerLine(item) {
+    return item.answers.map(function (a) { return a.wrong + '→' + a.right; }).join('、');
+  }
+
+  /* 從題庫取題：count 為 0 代表全部；randomize 為真時先打亂。 */
+  function pickQuestions(list, count, randomize, random) {
+    var pool = randomize ? shuffle(list, random) : list.slice();
+    return count > 0 ? pool.slice(0, count) : pool;
+  }
+
   WC.game = {
     isPunctuation: isPunctuation,
     learnedBefore: learnedBefore,
@@ -207,6 +231,9 @@
     shuffle: shuffle,
     areHomophones: areHomophones,
     charSets: charSets,
+    sheetItem: sheetItem,
+    answerLine: answerLine,
+    pickQuestions: pickQuestions,
     validateQuestion: validateQuestion
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

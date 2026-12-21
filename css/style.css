@@ -243,3 +243,122 @@ h1 {
   .char.is-new, .char.is-wrong { animation: none; }
   .range-btn { transition: none; }
 }
+
+/* ---------- 模式切換 ---------- */
+
+.mode-switch {
+  display: flex;
+  justify-content: center;
+  gap: 0;
+  margin: 24px auto 0;
+  width: fit-content;
+  border: 2px solid var(--accent);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mode-btn {
+  min-height: 44px;
+  padding: 8px 22px;
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.mode-btn.is-active { background: var(--accent); color: var(--accent-ink); }
+
+.mode-hint { margin: 12px 0 0; text-align: center; color: var(--ink-soft); }
+
+.range-list { margin-top: 16px; }
+
+/* ---------- 下載考卷 ---------- */
+
+#app:has(#screen-sheet:not([hidden])) { max-width: 1180px; }
+
+.sheet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 8px;
+}
+
+.sheet-bar .play-title { flex: 1 1 auto; text-align: left; }
+
+.sheet-opt { display: inline-flex; align-items: center; gap: 6px; font-size: 1rem; white-space: nowrap; }
+
+.sheet-opt select { font: inherit; padding: 6px 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--card); }
+
+.sheet-opt input { width: 20px; height: 20px; accent-color: var(--accent); }
+
+.sheet-tip { margin: 0 0 16px; color: var(--ink-soft); font-size: 0.95rem; }
+
+.sheet-pages { display: grid; gap: 24px; justify-content: start; }
+
+/* 一頁：A4 橫向，上下兩半；每一半都是直排、由右至左。 */
+.sheet-page {
+  width: 297mm;
+  height: 210mm;
+  padding: 11mm 13mm;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+}
+
+.sheet-half {
+  flex: 1 1 0;
+  min-height: 0;
+  writing-mode: vertical-rl;
+  overflow: hidden;
+  font-family: var(--kai);
+  font-size: 14pt;
+  line-height: 1.75;
+}
+
+.sheet-half + .sheet-half { border-top: 1px dashed #777; padding-top: 5mm; margin-top: 5mm; }
+
+.tcy { text-combine-upright: all; -webkit-text-combine: horizontal; }
+
+.sheet-head { margin-left: 4mm; padding-left: 4mm; border-left: 1px solid #000; }
+
+.sheet-h1 { font-size: 19pt; font-weight: 700; line-height: 1.6; }
+
+.sheet-sub, .sheet-names { font-size: 13pt; line-height: 1.8; }
+
+.sheet-field { margin-bottom: 1.2em; }
+
+.sheet-fill { display: inline-block; block-size: 1em; border-left: 1px solid #000; }
+
+.sheet-note { font-size: 12pt; line-height: 1.6; margin-right: 2mm; }
+
+.sheet-item { margin-left: 3mm; }
+
+/* 題號掛在第一行上方，換行後的字和第一個字對齊。 */
+.sheet-q { padding-top: 1.7em; text-indent: -1.7em; }
+
+/* 作答括號：排在句子左邊的那一行，由上到下。 */
+.sheet-blanks { padding-top: 1.7em; font-size: 1.2em; line-height: 1.5; }
+
+.sheet-blank { display: inline-block; margin-bottom: 0.5em; }
+
+.sheet-no { display: inline-block; inline-size: 1.7em; text-indent: 0; text-align: center; font-family: var(--sans); font-size: 0.8em; }
+
+.sheet-answers { font-size: 13pt; line-height: 1.7; margin-left: 2mm; }
+
+.sheet-answer { display: inline-block; margin-bottom: 1.1em; }
+
+@page { size: A4 landscape; margin: 0; }
+
+@media print {
+  body { background: #fff; }
+  #app, #app:has(#screen-sheet:not([hidden])) { max-width: none; margin: 0; padding: 0; }
+  .sheet-bar, .sheet-tip { display: none; }
+  .sheet-pages { display: block; zoom: 1 !important; }
+  .sheet-page { box-shadow: none; break-after: page; page-break-after: always; }
+  .sheet-page:last-child { break-after: auto; page-break-after: auto; }
+}
