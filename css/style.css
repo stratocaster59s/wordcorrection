@@ -1,0 +1,252 @@
+:root {
+  --paper: #fbf6ea;
+  --card: #fffdf8;
+  --ink: #2b2a26;
+  --ink-soft: #6b665b;
+  --line: #e4dccb;
+  --accent: #2f6f5e;
+  --accent-ink: #ffffff;
+  --right-bg: #dff1e4;
+  --right-ink: #1d6b3a;
+  --wrong-bg: #fbe1dc;
+  --wrong-ink: #b3321f;
+  --kai: "BiauKaiTC", "BiauKai", "DFKai-SB", "標楷體", "Kaiti TC", "STKaiti", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --sans: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.6;
+}
+
+#app {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- 選課 ---------- */
+
+.home-head { text-align: center; padding: 24px 0 8px; }
+
+.eyebrow {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+h1 {
+  margin: 4px 0 8px;
+  font-family: var(--kai);
+  font-size: clamp(2.4rem, 9vw, 3.6rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.lead { margin: 0; color: var(--ink-soft); font-size: 1.1rem; }
+
+.lesson-list {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.lesson-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  text-align: left;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.lesson-btn:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+.lesson-no {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  font-size: 1.25rem;
+}
+
+.lesson-name { font-family: var(--kai); font-size: 1.45rem; line-height: 1.3; }
+
+.lesson-count { display: block; font-family: var(--sans); font-size: 0.9rem; color: var(--ink-soft); }
+
+/* ---------- 作答 ---------- */
+
+.play-head {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.play-title { margin: 0; text-align: center; font-family: var(--kai); font-size: 1.3rem; }
+
+.play-progress { margin: 0; color: var(--ink-soft); font-weight: 700; white-space: nowrap; }
+
+.btn-ghost {
+  min-height: 44px;
+  padding: 8px 14px;
+  background: transparent;
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.btn-ghost:hover { border-color: var(--accent); }
+
+.card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 24px;
+  padding: 28px 20px 24px;
+}
+
+.hint {
+  margin: 0 0 20px;
+  text-align: center;
+  font-size: 1.15rem;
+  color: var(--ink-soft);
+}
+
+.hint strong { color: var(--accent); font-size: 1.4em; padding: 0 2px; }
+
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 10px;
+  font-family: var(--kai);
+  font-size: clamp(2rem, 7.5vw, 2.9rem);
+  line-height: 1.2;
+}
+
+/* 一個字和緊跟著的標點綁在一起，換行時標點才不會跑到行首。 */
+.unit { display: inline-flex; align-items: center; white-space: nowrap; }
+
+.punct { padding: 0 1px; }
+
+.char {
+  min-width: 1.5em;
+  min-height: 1.6em;
+  margin: 0 1px;
+  padding: 0.1em 0.12em;
+  background: transparent;
+  border: 2px solid transparent;
+  border-bottom-color: var(--line);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: 1.2;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.char:hover:not(:disabled) { background: #f1ead9; }
+
+.char.is-right {
+  background: var(--right-bg);
+  border-color: var(--right-ink);
+  color: var(--right-ink);
+  cursor: default;
+}
+
+.char.is-new { animation: pop 0.35s ease-out; }
+
+.char.is-wrong {
+  background: var(--wrong-bg);
+  border-color: var(--wrong-ink);
+  color: var(--wrong-ink);
+  animation: shake 0.35s;
+}
+
+.sentence.is-done .char:disabled { cursor: default; color: inherit; }
+
+.feedback {
+  min-height: 2.2em;
+  margin: 20px 0 0;
+  text-align: center;
+  font-size: 1.3rem;
+  font-weight: 700;
+}
+
+.feedback.is-wrong { color: var(--wrong-ink); }
+.feedback.is-right { color: var(--right-ink); }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+@keyframes pop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.15); }
+  100% { transform: scale(1); }
+}
+
+/* ---------- 結算 ---------- */
+
+.end-card { text-align: center; margin-top: 32px; }
+
+.end-mark { margin: 0; font-size: 3.5rem; line-height: 1; color: #e0a526; }
+
+.end-card h2 { margin: 8px 0; font-family: var(--kai); font-size: 2.4rem; }
+
+.end-summary { margin: 0 0 24px; font-size: 1.2rem; color: var(--ink-soft); }
+
+.end-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+
+.btn-primary,
+.btn-secondary {
+  min-height: 52px;
+  padding: 10px 28px;
+  border-radius: 999px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  border: 2px solid var(--accent);
+}
+
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-secondary { background: transparent; color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .char.is-new, .char.is-wrong { animation: none; }
+  .lesson-btn { transition: none; }
+}
