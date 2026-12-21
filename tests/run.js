@@ -227,6 +227,17 @@
     ok(problems.length === 0, problems.length + ' 個問題\n    ' + problems.join('\n    '));
   });
 
+  test('題庫：兩個以上錯字的題目至少占四成', function () {
+    var total = 0, multi = 0;
+    Object.keys(WC.QUESTIONS).forEach(function (id) {
+      WC.QUESTIONS[id].forEach(function (m) {
+        total++;
+        if (G.parseQuestion(m).errorCount >= 2) multi++;
+      });
+    });
+    ok(multi / total >= 0.4, '目前只有 ' + Math.round(multi * 100 / total) + '%');
+  });
+
   test('題庫：沒有重複的題目', function () {
     var seen = {};
     Object.keys(WC.QUESTIONS).forEach(function (id) {
