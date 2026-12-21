@@ -348,9 +348,6 @@ h1 {
 
 .sheet-no { display: inline-block; inline-size: 1.7em; text-indent: 0; text-align: center; font-family: var(--sans); font-size: 0.8em; }
 
-.sheet-answers { font-size: 13pt; line-height: 1.7; margin-left: 2mm; }
-
-.sheet-answer { display: inline-block; margin-bottom: 1.1em; }
 
 @page { size: A4 landscape; margin: 0; }
 

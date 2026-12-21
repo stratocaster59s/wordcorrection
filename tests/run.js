@@ -174,12 +174,7 @@
     var item = G.sheetItem('我{再|在}家{理|裡}。');
     eq(item.text, '我再家理。');
     eq(item.blanks, 2);
-    eq(item.answers, [{ wrong: '再', right: '在' }, { wrong: '理', right: '裡' }]);
-  });
-
-  test('answerLine：解答寫成「錯→對」，多個錯字用頓號隔開', function () {
-    eq(G.answerLine(G.sheetItem('我{再|在}家{理|裡}。')), '再→在、理→裡');
-    eq(G.answerLine(G.sheetItem('我{再|在}家。')), '再→在');
+    eq(Object.keys(item), ['text', 'blanks'], '考卷不印解答');
   });
 
   test('pickQuestions：題數不足時全部都出，否則取指定題數，可選擇是否打亂', function () {
