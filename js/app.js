@@ -5,11 +5,10 @@
   var WC = window.WC;
   var G = WC.game;
 
-  var BOOK = '二上';
+  var QUESTIONS_PER_ROUND = 10;
   var NEXT_DELAY_MS = 1400;
   var WRONG_FLASH_MS = 700;
   var OPENING_PUNCTUATION = '「『（';
-  var CHINESE_NUMBERS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
 
   var $ = function (id) { return document.getElementById(id); };
   var screens = { home: $('screen-home'), play: $('screen-play'), end: $('screen-end') };
@@ -17,10 +16,6 @@
   /* 目前這一輪練習的狀態。 */
   var session = null;
   var nextTimer = null;
-
-  function lessonInfo(n) {
-    return WC.LESSONS.filter(function (l) { return l.book === BOOK && l.lesson === n; })[0];
-  }
 
   function show(name) {
     Object.keys(screens).forEach(function (k) { screens[k].hidden = k !== name; });
@@ -34,31 +29,36 @@
     return node;
   }
 
-  /* ---------- 選課 ---------- */
+  /* ---------- 選範圍 ---------- */
 
+  /* 一個學期一列，列內是期中考、期末考兩個按鈕。 */
   function renderHome() {
-    var list = $('lesson-list');
+    var list = $('range-list');
     list.textContent = '';
-    Object.keys(WC.QUESTIONS).map(Number).sort(function (a, b) { return a - b; }).forEach(function (n) {
-      var info = lessonInfo(n);
-      var btn = el('button', 'lesson-btn');
+    var rowByBook = {};
+    G.ranges(WC.LESSONS).forEach(function (range) {
+      if (!(WC.QUESTIONS[range.id] || []).length) return;
+      var row = rowByBook[range.book];
+      if (!row) {
+        row = rowByBook[range.book] = el('li', 'book-row');
+        row.appendChild(el('span', 'book-name', range.book));
+        list.appendChild(row);
+      }
+      var btn = el('button', 'range-btn', range.part + '考');
       btn.type = 'button';
-      btn.appendChild(el('span', 'lesson-no', CHINESE_NUMBERS[n]));
-      var name = el('span', 'lesson-name', info.title);
-      name.appendChild(el('span', 'lesson-count', '第' + CHINESE_NUMBERS[n] + '課・' + WC.QUESTIONS[n].length + ' 題'));
-      btn.appendChild(name);
-      btn.addEventListener('click', function () { startLesson(n); });
-      var li = el('li');
-      li.appendChild(btn);
-      list.appendChild(li);
+      btn.setAttribute('aria-label', range.label);
+      btn.appendChild(el('span', 'range-lessons', '第 ' + range.from + '–' + range.to + ' 課'));
+      btn.addEventListener('click', function () { startRange(range); });
+      row.appendChild(btn);
     });
   }
 
   /* ---------- 作答 ---------- */
 
-  function startLesson(n) {
-    session = { lesson: n, questions: WC.QUESTIONS[n], index: 0, misses: 0, round: null };
-    $('play-title').textContent = '第' + CHINESE_NUMBERS[n] + '課　' + lessonInfo(n).title;
+  function startRange(range) {
+    var questions = G.shuffle(WC.QUESTIONS[range.id]).slice(0, QUESTIONS_PER_ROUND);
+    session = { range: range, questions: questions, index: 0, misses: 0, round: null };
+    $('play-title').textContent = range.label;
     show('play');
     startQuestion();
   }
@@ -154,7 +154,7 @@
     }
     $('end-summary').textContent = session.misses === 0
       ? '太厲害了，一次都沒有點錯！'
-      : '這一課共點錯 ' + session.misses + ' 次，再練一次會更好。';
+      : '這一回共點錯 ' + session.misses + ' 次，再練一次會更好。';
     show('end');
   }
 
@@ -166,7 +166,7 @@
 
   $('btn-home').addEventListener('click', goHome);
   $('btn-other').addEventListener('click', goHome);
-  $('btn-again').addEventListener('click', function () { startLesson(session.lesson); });
+  $('btn-again').addEventListener('click', function () { startRange(session.range); });
 
   renderHome();
 })();

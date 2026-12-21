@@ -7,12 +7,15 @@
 (function (root) {
   var WC = (root.WC = root.WC || {});
 
-  var PUNCTUATION = '，。！？：；、「」『』（）…—';
+  var PUNCTUATION = '，。！？：；、「」『』（）…—‧';
 
-  /* 「一」在教育百科各課語詞中出現（一個、一起），但沒有列為生字，視為已學。 */
-  var ALWAYS_KNOWN = '一';
+  /* 數字在課本的語詞中出現（一個、一起），但沒有列為生字，視為已學。 */
+  var ALWAYS_KNOWN = '一二三四五六七八九十';
 
-  var BOOK_ORDER = ['一上', '一下', '二上'];
+  var BOOK_ORDER = ['一上', '一下', '二上', '二下', '三上', '三下', '四上', '四下', '五上', '五下', '六上', '六下'];
+
+  /* 一上的字太少，湊不出同音字，從一下開始出題。 */
+  var FIRST_BOOK_WITH_QUESTIONS = '一下';
 
   function isPunctuation(ch) {
     return PUNCTUATION.indexOf(ch) !== -1;
@@ -25,28 +28,62 @@
     return b * 100 + lesson;
   }
 
-  function collect(lessons, limit, inclusive, withReadOnly) {
+  function collect(lessons, limit, inclusive, withUnwritten) {
     var set = new Set();
     lessons.forEach(function (l) {
       var p = position(l.book, l.lesson);
       if (p < limit || (inclusive && p === limit)) {
         Array.from(l.chars).forEach(function (c) { set.add(c); });
-        if (withReadOnly) Array.from(l.readOnly).forEach(function (c) { set.add(c); });
+        if (withUnwritten) {
+          Array.from(l.readOnly + l.words.join('')).forEach(function (c) { set.add(c); });
+        }
       }
     });
     return set;
   }
 
-  /* 在指定課次「以前」學過的習寫字（不含該課，也不含認讀字）。 */
+  /* 在指定課次「以前」學過的習寫字（不含該課，也不含只認讀、不習寫的字）。 */
   function learnedBefore(lessons, book, lesson) {
     return collect(lessons, position(book, lesson), false, false);
   }
 
-  /* 到指定課次「為止」看過的字（含該課，含認讀字）。 */
+  /* 到指定課次「為止」看過的字：含該課，也含認讀字與課文語詞裡出現的字。 */
   function knownThrough(lessons, book, lesson) {
     var set = collect(lessons, position(book, lesson), true, true);
     Array.from(ALWAYS_KNOWN).forEach(function (c) { set.add(c); });
     return set;
+  }
+
+  /*
+   * 出題範圍：每學期依課數對半分成期中、期末（課數是單數時期中多一課）。
+   * 回傳 [{ id, book, part, label, from, to }]，from/to 是課次。
+   */
+  function ranges(lessons) {
+    var counts = {};
+    lessons.forEach(function (l) { counts[l.book] = Math.max(counts[l.book] || 0, l.lesson); });
+    var list = [];
+    BOOK_ORDER.slice(BOOK_ORDER.indexOf(FIRST_BOOK_WITH_QUESTIONS)).forEach(function (book) {
+      var total = counts[book];
+      if (!total) return;
+      var half = Math.ceil(total / 2);
+      [['期中', 1, half], ['期末', half + 1, total]].forEach(function (p) {
+        list.push({ id: book + '-' + p[0], book: book, part: p[0], label: book + ' ' + p[0] + '考', from: p[1], to: p[2] });
+      });
+    });
+    return list;
+  }
+
+  /* 洗牌（Fisher–Yates）。random 預設為 Math.random，測試時可換成固定的亂數。 */
+  function shuffle(list, random) {
+    var rand = random || Math.random;
+    var copy = list.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(rand() * (i + 1));
+      var tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
   }
 
   function parseQuestion(markup) {
@@ -109,19 +146,22 @@
     return round.cells.map(function (c, i) { return round.found[i] ? c.answer : c.shown; }).join('');
   }
 
-  /* 兩個字是否在易混字表的同一組裡（同音或形近）。 */
-  function areConfusable(a, b, table) {
+  /* 兩個字是否同音：在同音字表的同一組裡（注音與聲調都相同）。 */
+  function areHomophones(a, b, homophones) {
     if (a === b) return false;
-    return table.sameSound.concat(table.lookAlike).some(function (group) {
+    return Object.keys(homophones).some(function (zhuyin) {
+      var group = homophones[zhuyin];
       return group.indexOf(a) !== -1 && group.indexOf(b) !== -1;
     });
   }
 
   /*
    * 檢查一題是否符合出題規定，回傳問題清單（空陣列代表沒問題）。
-   * 有傳易混字表 table 時，另外檢查錯字和對字是否同音或形近。
+   *   allowed     這個範圍以前學過的習寫字：錯字和對字都要在裡面
+   *   known       到這個範圍為止看過的字：句子裡其他的字都要在裡面
+   *   homophones  同音字表：錯字和對字要同音
    */
-  function validateQuestion(markup, allowed, known, table) {
+  function validateQuestion(markup, allowed, known, homophones) {
     var q;
     try { q = parseQuestion(markup); } catch (e) { return [e.message]; }
     var problems = [];
@@ -129,13 +169,13 @@
     if (q.errorCount > 3) problems.push('錯字超過三個（' + q.errorCount + ' 個）');
     q.cells.forEach(function (c) {
       if (c.isError) {
-        if (!allowed.has(c.shown)) problems.push('錯字「' + c.shown + '」不是第七課以前學過的字');
-        if (!allowed.has(c.answer)) problems.push('對字「' + c.answer + '」不是第七課以前學過的字');
-        if (table && !areConfusable(c.shown, c.answer, table)) {
-          problems.push('「' + c.shown + '」和「' + c.answer + '」不同音也不形近（不在易混字表裡）');
+        if (!allowed.has(c.shown)) problems.push('錯字「' + c.shown + '」不是這個範圍以前學過的字');
+        if (!allowed.has(c.answer)) problems.push('對字「' + c.answer + '」不是這個範圍以前學過的字');
+        if (!areHomophones(c.shown, c.answer, homophones)) {
+          problems.push('「' + c.shown + '」和「' + c.answer + '」不同音（不在同音字表的同一組）');
         }
       } else if (!isPunctuation(c.answer) && !known.has(c.answer)) {
-        problems.push('「' + c.answer + '」到這一課為止還沒學過');
+        problems.push('「' + c.answer + '」到這個範圍為止還沒學過');
       }
     });
     return problems;
@@ -150,7 +190,9 @@
     remaining: remaining,
     pick: pick,
     display: display,
-    areConfusable: areConfusable,
+    ranges: ranges,
+    shuffle: shuffle,
+    areHomophones: areHomophones,
     validateQuestion: validateQuestion
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
