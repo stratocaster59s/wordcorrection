@@ -172,8 +172,9 @@
    * 檢查一題是否符合出題規定，回傳問題清單（空陣列代表沒問題）。
    *   sets        charSets() 的結果
    *   homophones  同音字表：錯字和對字要同音
+   *   examPairs   考卷組合表（可省略）：不同音但學校考卷考過的「對字＋錯字」
    */
-  function validateQuestion(markup, sets, homophones) {
+  function validateQuestion(markup, sets, homophones, examPairs) {
     var q;
     try { q = parseQuestion(markup); } catch (e) { return [e.message]; }
     var problems = [];
@@ -182,8 +183,9 @@
     q.cells.forEach(function (c) {
       if (c.isError) {
         if (!sets.right.has(c.answer)) problems.push('對字「' + c.answer + '」到這個範圍為止還沒學過');
-        if (!areHomophones(c.shown, c.answer, homophones)) {
-          problems.push('「' + c.shown + '」和「' + c.answer + '」不同音（不在同音字表的同一組）');
+        var attested = (examPairs || []).indexOf(c.answer + c.shown) !== -1;
+        if (!attested && !areHomophones(c.shown, c.answer, homophones)) {
+          problems.push('「' + c.shown + '」和「' + c.answer + '」不同音，也不在考卷組合表裡');
         }
       } else if (!isPunctuation(c.answer) && !sets.known.has(c.answer)) {
         problems.push('「' + c.answer + '」到這個範圍為止還沒學過');

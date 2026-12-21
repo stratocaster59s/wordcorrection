@@ -5,7 +5,7 @@
 (function () {
   var root = typeof globalThis !== 'undefined' ? globalThis : this;
   var files = [
-    'js/charset.js', 'js/homophones.js', 'js/game.js',
+    'js/charset.js', 'js/homophones.js', 'js/exam-pairs.js', 'js/game.js',
     'js/questions/1b.js',
     'js/questions/2a.js', 'js/questions/2b.js',
     'js/questions/3a.js', 'js/questions/3b.js',
@@ -172,7 +172,7 @@
 
   test('validateQuestion：能抓出不合規定的題目', function () {
     var sets = G.charSets(WC.LESSONS, { book: '二上', from: 7, to: 12 });
-    var check = function (m) { return G.validateQuestion(m, sets, WC.HOMOPHONES); };
+    var check = function (m) { return G.validateQuestion(m, sets, WC.HOMOPHONES, WC.EXAM_PAIRS); };
     eq(check('國王的新衣{福|服}。'), [], '對字「服」是這個範圍新學的字，可以考');
     eq(check('大家一起運{洞|動}。'), [], '錯字「洞」二下才學，但只要同音就可以當錯字');
     ok(check('大象在山{動|洞}裡。').length > 0, '對字「洞」二下才學，不能考');
@@ -180,7 +180,9 @@
     ok(check('國王{再|在}{加|家}{理|裡}{完|玩}。').length > 0, '超過三個錯字');
     ok(check('國王在家。').length > 0, '沒有錯字');
     ok(check('恐龍{再|在}家。').length > 0, '「恐龍」到這個範圍為止還沒學');
-    ok(check('國王很{太|大}。').length > 0, '「太」「大」不同音');
+    ok(check('國王很{太|大}。').length > 0, '「太」「大」不同音，考卷也沒這樣考');
+    eq(check('黑皮{生|伸}出翅膀。'), [], '「生／伸」不同音，但考卷考過，列在考卷組合表');
+    ok(check('先{伸|生}走了。').length > 0, '考卷組合表有方向：考過「伸」寫成「生」，不代表「生」可以寫成「伸」');
     eq(check('國王{再|在}家。'), []);
   });
 
@@ -198,7 +200,7 @@
     RANGES.forEach(function (r) {
       var sets = G.charSets(WC.LESSONS, r);
       (WC.QUESTIONS[r.id] || []).forEach(function (markup, i) {
-        G.validateQuestion(markup, sets, WC.HOMOPHONES).forEach(function (p) {
+        G.validateQuestion(markup, sets, WC.HOMOPHONES, WC.EXAM_PAIRS).forEach(function (p) {
           problems.push(r.id + ' 第 ' + (i + 1) + ' 題「' + markup + '」：' + p);
         });
       });
@@ -214,6 +216,14 @@
         seen[m] = true;
       });
     });
+  });
+
+  test('考卷組合表：每一筆是「對字＋錯字」兩個字，而且不和同音字表重複', function () {
+    var bad = WC.EXAM_PAIRS.filter(function (p) {
+      var c = Array.from(p);
+      return c.length !== 2 || c[0] === c[1] || G.areHomophones(c[0], c[1], WC.HOMOPHONES);
+    });
+    eq(bad, []);
   });
 
   test('同音字表：只收課本的生字', function () {
