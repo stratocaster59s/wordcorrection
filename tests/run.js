@@ -227,6 +227,60 @@
     ok(problems.length === 0, problems.length + ' 個問題\n    ' + problems.join('\n    '));
   });
 
+  test('同音字表：採用臺灣讀音（署、曙讀ㄕㄨˋ，誼讀ㄧˋ）', function () {
+    ok(!G.areHomophones('署', '暑', WC.HOMOPHONES), '署和暑不同音');
+    ok(!G.areHomophones('曙', '鼠', WC.HOMOPHONES), '曙和鼠不同音');
+    ok(G.areHomophones('署', '樹', WC.HOMOPHONES), '署和樹同音');
+    ok(!G.areHomophones('誼', '移', WC.HOMOPHONES), '誼和移不同音');
+    ok(G.areHomophones('誼', '意', WC.HOMOPHONES), '誼和意同音');
+  });
+
+  function rangeNewChars(range) {
+    var set = {};
+    WC.LESSONS.forEach(function (l) {
+      if (l.book === range.book && l.lesson >= range.from && l.lesson <= range.to) {
+        Array.from(l.chars).forEach(function (c) { set[c] = true; });
+      }
+    });
+    return set;
+  }
+
+  function errorAnswers(markup) {
+    return G.parseQuestion(markup).cells
+      .filter(function (c) { return c.isError; })
+      .map(function (c) { return c.answer; });
+  }
+
+  test('題庫：每題至少考一個當次範圍的生字，考舊字的錯字最多一個', function () {
+    var problems = [];
+    G.ranges(WC.LESSONS).forEach(function (r) {
+      var fresh = rangeNewChars(r);
+      (WC.QUESTIONS[r.id] || []).forEach(function (m) {
+        var answers = errorAnswers(m);
+        var hits = answers.filter(function (a) { return fresh[a]; }).length;
+        if (hits === 0) problems.push(r.id + '「' + m + '」沒有考當次生字');
+        if (answers.length - hits > 1) problems.push(r.id + '「' + m + '」考舊字的錯字超過一個');
+      });
+    });
+    ok(problems.length === 0, problems.length + ' 個問題，例如\n    ' + problems.slice(0, 5).join('\n    '));
+  });
+
+  test('題庫：每個範圍至少一半的當次生字出過題，全部範圍合計至少七成', function () {
+    var low = [], all = 0, covered = 0;
+    G.ranges(WC.LESSONS).forEach(function (r) {
+      var fresh = rangeNewChars(r), tested = {};
+      (WC.QUESTIONS[r.id] || []).forEach(function (m) {
+        errorAnswers(m).forEach(function (a) { if (fresh[a]) tested[a] = true; });
+      });
+      var total = Object.keys(fresh).length, hit = Object.keys(tested).length;
+      all += total;
+      covered += hit;
+      if (hit / total < 0.5) low.push(r.id + ' ' + Math.round(hit * 100 / total) + '%');
+    });
+    ok(low.length === 0, low.join('、'));
+    ok(covered / all >= 0.7, '合計只有 ' + Math.round(covered * 100 / all) + '%');
+  });
+
   test('題庫：只有一個錯字的題目，句子至少八個字', function () {
     var short = [];
     Object.keys(WC.QUESTIONS).forEach(function (id) {
@@ -239,7 +293,7 @@
     ok(short.length === 0, short.length + ' 題太短，例如 ' + short.slice(0, 3).join('、'));
   });
 
-  test('題庫：兩個以上錯字的題目至少占六成五', function () {
+  test('題庫：兩個以上錯字的題目至少占八成', function () {
     var total = 0, multi = 0;
     Object.keys(WC.QUESTIONS).forEach(function (id) {
       WC.QUESTIONS[id].forEach(function (m) {
@@ -247,7 +301,7 @@
         if (G.parseQuestion(m).errorCount >= 2) multi++;
       });
     });
-    ok(multi / total >= 0.65, '目前只有 ' + Math.round(multi * 100 / total) + '%');
+    ok(multi / total >= 0.8, '目前只有 ' + Math.round(multi * 100 / total) + '%');
   });
 
   test('題庫：沒有重複的題目', function () {
