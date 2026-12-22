@@ -227,12 +227,14 @@
     ok(problems.length === 0, problems.length + ' 個問題\n    ' + problems.join('\n    '));
   });
 
-  test('同音字表：採用臺灣讀音（署、曙讀ㄕㄨˋ，誼讀ㄧˋ）', function () {
+  test('同音字表：採用臺灣讀音（署、曙讀ㄕㄨˋ，誼讀ㄧˋ，咳讀ㄎㄜˊ，蔭讀ㄧㄣˋ）', function () {
     ok(!G.areHomophones('署', '暑', WC.HOMOPHONES), '署和暑不同音');
     ok(!G.areHomophones('曙', '鼠', WC.HOMOPHONES), '曙和鼠不同音');
     ok(G.areHomophones('署', '樹', WC.HOMOPHONES), '署和樹同音');
     ok(!G.areHomophones('誼', '移', WC.HOMOPHONES), '誼和移不同音');
     ok(G.areHomophones('誼', '意', WC.HOMOPHONES), '誼和意同音');
+    ok(G.areHomophones('咳', '殼', WC.HOMOPHONES), '咳和殼同音');
+    ok(!G.areHomophones('蔭', '音', WC.HOMOPHONES), '蔭和音不同音');
   });
 
   function rangeNewChars(range) {
@@ -265,7 +267,7 @@
     ok(problems.length === 0, problems.length + ' 個問題，例如\n    ' + problems.slice(0, 5).join('\n    '));
   });
 
-  test('題庫：每個範圍至少一半的當次生字出過題，全部範圍合計至少七成', function () {
+  test('題庫：每個範圍至少七成的當次生字出過題，全部範圍合計至少八成五', function () {
     var low = [], all = 0, covered = 0;
     G.ranges(WC.LESSONS).forEach(function (r) {
       var fresh = rangeNewChars(r), tested = {};
@@ -275,10 +277,10 @@
       var total = Object.keys(fresh).length, hit = Object.keys(tested).length;
       all += total;
       covered += hit;
-      if (hit / total < 0.5) low.push(r.id + ' ' + Math.round(hit * 100 / total) + '%');
+      if (hit / total < 0.7) low.push(r.id + ' ' + Math.round(hit * 100 / total) + '%');
     });
     ok(low.length === 0, low.join('、'));
-    ok(covered / all >= 0.7, '合計只有 ' + Math.round(covered * 100 / all) + '%');
+    ok(covered / all >= 0.85, '合計只有 ' + Math.round(covered * 100 / all) + '%');
   });
 
   test('題庫：只有一個錯字的題目，句子至少八個字', function () {
@@ -322,14 +324,26 @@
     eq(bad, []);
   });
 
-  test('同音字表：只收課本的生字', function () {
-    var all = new Set();
-    WC.LESSONS.forEach(function (l) { Array.from(l.chars).forEach(function (c) { all.add(c); }); });
-    var strays = [];
+  test('同音字表：每組至少有一個課本生字，同一個字只出現在一組', function () {
+    var textbook = new Set(), seen = {}, bad = [];
+    WC.LESSONS.forEach(function (l) { Array.from(l.chars).forEach(function (c) { textbook.add(c); }); });
     Object.keys(WC.HOMOPHONES).forEach(function (k) {
-      Array.from(WC.HOMOPHONES[k]).forEach(function (c) { if (!all.has(c)) strays.push(k + c); });
+      var group = Array.from(WC.HOMOPHONES[k]);
+      if (group.length < 2) bad.push(k + ' 只有一個字');
+      if (!group.some(function (c) { return textbook.has(c); })) bad.push(k + ' 沒有課本生字');
+      if (k === '˙ㄉㄜ') return; // 助詞「的、得、地」另成一組，得、地本來的讀音各有一組
+      group.forEach(function (c) {
+        if (seen[c]) bad.push(c + ' 同時在 ' + seen[c] + ' 和 ' + k);
+        seen[c] = k;
+      });
     });
-    eq(strays, []);
+    eq(bad, []);
+  });
+
+  test('同音字表：收了課本以外的字，讓「很、菜、夢」這類生字也能出題', function () {
+    ok(G.areHomophones('狠', '很', WC.HOMOPHONES), '狠／很');
+    ok(G.areHomophones('蔡', '菜', WC.HOMOPHONES), '蔡／菜');
+    ok(G.areHomophones('孟', '夢', WC.HOMOPHONES), '孟／夢');
   });
 
   out('Tests: ' + passed + ' passed, ' + failures.length + ' failed');
